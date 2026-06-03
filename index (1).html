@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS-7 // Cybernetic Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #050810;
+      --bg2:       #080d1a;
+      --panel:     #0b1220;
+      --cyan:      #00ffe7;
+      --cyan-dim:  #00ffe720;
+      --amber:     #ffaa00;
+      --amber-dim: #ffaa0018;
+      --red:       #ff2d55;
+      --steel:     #1e2d42;
+      --text:      #c8dce8;
+      --text-dim:  #5a7a92;
+      --glow-c:    0 0 8px #00ffe7, 0 0 24px #00ffe760;
+      --glow-a:    0 0 8px #ffaa00, 0 0 24px #ffaa0060;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom Cursor ── */
+    #cursor {
+      position: fixed; z-index: 9999;
+      width: 24px; height: 24px;
+      border: 1.5px solid var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+      transition: width .15s, height .15s, border-color .15s;
+      box-shadow: var(--glow-c);
+    }
+    #cursor-dot {
+      position: fixed; z-index: 9999;
+      width: 4px; height: 4px;
+      background: var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%,-50%);
+    }
+    body:has(a:hover) #cursor,
+    body:has(button:hover) #cursor { width: 44px; height: 44px; border-color: var(--amber); box-shadow: var(--glow-a); }
+
+    /* ── Scanline overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 100;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,.12) 3px, rgba(0,0,0,.12) 4px
+      );
+      pointer-events: none;
+    }
+
+    /* ── Noise grain ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 99;
+      opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px;
+      background: linear-gradient(to bottom, rgba(5,8,16,.96) 0%, transparent 100%);
+      border-bottom: 1px solid #00ffe710;
+    }
+    .nav-logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900; font-size: 1.1rem;
+      color: var(--cyan);
+      letter-spacing: .2em;
+      text-shadow: var(--glow-c);
+    }
+    .nav-logo span { color: var(--amber); }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem; letter-spacing: .15em;
+      color: var(--text-dim); text-decoration: none;
+      text-transform: uppercase;
+      transition: color .2s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+      height: 1px; background: var(--cyan); transform: scaleX(0);
+      transition: transform .25s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .nav-links a:hover::after { transform: scaleX(1); }
+    .nav-cta {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem; letter-spacing: .12em;
+      color: var(--bg); background: var(--cyan);
+      border: none; padding: 10px 22px; cursor: none;
+      clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+      transition: background .2s, box-shadow .2s;
+    }
+    .nav-cta:hover { background: var(--amber); box-shadow: var(--glow-a); }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 120px 48px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Grid lines bg */
+    #hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(var(--steel) 1px, transparent 1px),
+        linear-gradient(90deg, var(--steel) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: .18;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+    }
+
+    .hero-content { position: relative; z-index: 2; padding-right: 48px; }
+
+    .hero-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .72rem; letter-spacing: .3em; color: var(--cyan);
+      text-transform: uppercase; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .hero-tag::before {
+      content: ''; display: block;
+      width: 32px; height: 1px; background: var(--cyan);
+      box-shadow: var(--glow-c);
+    }
+
+    .hero-title {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(2.8rem, 5vw, 5rem);
+      line-height: 1.05;
+      color: #fff;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .hero-title .glitch {
+      position: relative; display: inline-block;
+      color: var(--cyan);
+      text-shadow: var(--glow-c);
+      animation: glitch-main 4s infinite;
+    }
+    .hero-title .glitch::before,
+    .hero-title .glitch::after {
+      content: attr(data-text);
+      position: absolute; top: 0; left: 0;
+      width: 100%;
+    }
+    .hero-title .glitch::before {
+      color: var(--red); clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+      animation: glitch-b 4s infinite; transform: translateX(-3px);
+    }
+    .hero-title .glitch::after {
+      color: var(--amber); clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+      animation: glitch-c 4s infinite; transform: translateX(3px);
+    }
+    @keyframes glitch-main { 0%,90%,100%{opacity:1} 92%{opacity:.7} 94%{opacity:1} 96%{opacity:.5} 98%{opacity:1} }
+    @keyframes glitch-b { 0%,89%,100%{opacity:0} 90%,95%{opacity:.8; transform: translateX(-6px)} 97%{opacity:0} }
+    @keyframes glitch-c { 0%,91%,100%{opacity:0} 92%,97%{opacity:.7; transform: translateX(6px)} 99%{opacity:0} }
+
+    .hero-sub {
+      font-size: 1.05rem; font-weight: 300; line-height: 1.8;
+      color: var(--text-dim); max-width: 460px; margin-bottom: 44px;
+    }
+    .hero-sub strong { color: var(--text); font-weight: 600; }
+
+    .hero-actions { display: flex; gap: 16px; align-items: center; }
+    .btn-primary {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .82rem; letter-spacing: .12em;
+      color: var(--bg); background: var(--cyan);
+      border: none; padding: 16px 36px; cursor: none;
+      clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+      text-transform: uppercase; text-decoration: none;
+      display: inline-block;
+      transition: background .2s, box-shadow .2s, transform .2s;
+      box-shadow: 0 0 20px #00ffe740;
+    }
+    .btn-primary:hover { background: var(--amber); box-shadow: var(--glow-a); transform: translateY(-2px); }
+    .btn-secondary {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .82rem; letter-spacing: .12em;
+      color: var(--cyan); background: transparent;
+      border: 1px solid var(--cyan); padding: 15px 32px; cursor: none;
+      text-transform: uppercase; text-decoration: none;
+      display: inline-block;
+      transition: background .2s, color .2s;
+    }
+    .btn-secondary:hover { background: var(--cyan-dim); color: #fff; }
+
+    /* Hero stats row */
+    .hero-stats {
+      display: flex; gap: 40px; margin-top: 60px;
+      padding-top: 32px;
+      border-top: 1px solid #1e2d4280;
+    }
+    .stat-item { display: flex; flex-direction: column; gap: 4px; }
+    .stat-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.6rem; font-weight: 700;
+      color: var(--cyan); text-shadow: var(--glow-c);
+    }
+    .stat-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .68rem; letter-spacing: .18em;
+      color: var(--text-dim); text-transform: uppercase;
+    }
+
+    /* ── CYBORG EYE ── */
+    .eye-container {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #eye-canvas {
+      width: 420px; height: 420px;
+      max-width: 100%;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* HUD rings around eye */
+    .hud-rings {
+      position: absolute; inset: -40px;
+      animation: spin-slow 20s linear infinite;
+    }
+    .hud-rings-rev {
+      position: absolute; inset: -20px;
+      animation: spin-slow 14s linear infinite reverse;
+    }
+
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+
+    /* ── SECTION SHARED ── */
+    section { padding: 100px 48px; position: relative; }
+    .section-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .7rem; letter-spacing: .3em;
+      color: var(--cyan); text-transform: uppercase;
+      margin-bottom: 12px; display: block;
+    }
+    .section-title {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700; font-size: clamp(1.6rem, 3vw, 2.4rem);
+      text-transform: uppercase; margin-bottom: 16px;
+    }
+    .section-divider {
+      width: 60px; height: 2px;
+      background: linear-gradient(90deg, var(--cyan), transparent);
+      margin-bottom: 48px;
+      box-shadow: var(--glow-c);
+    }
+
+    /* ── FEATURES ── */
+    #features { background: var(--bg2); }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 2px;
+    }
+    .feature-card {
+      background: var(--panel);
+      padding: 40px 32px;
+      position: relative; overflow: hidden;
+      transition: background .25s;
+      border: 1px solid #1e2d42;
+    }
+    .feature-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      transform: scaleX(0);
+      transition: transform .4s;
+    }
+    .feature-card:hover { background: #0d1828; }
+    .feature-card:hover::before { transform: scaleX(1); }
+    .feature-icon {
+      font-size: 1.8rem; margin-bottom: 20px;
+      display: block; line-height: 1;
+    }
+    .feature-num {
+      position: absolute; top: 24px; right: 28px;
+      font-family: 'Orbitron', monospace;
+      font-size: .75rem; color: #1e2d4280;
+    }
+    .feature-card h3 {
+      font-family: 'Orbitron', monospace;
+      font-size: .95rem; font-weight: 700;
+      text-transform: uppercase; margin-bottom: 14px;
+      color: var(--text);
+      transition: color .25s;
+    }
+    .feature-card:hover h3 { color: var(--cyan); }
+    .feature-card p { font-size: .92rem; line-height: 1.7; color: var(--text-dim); font-weight: 300; }
+
+    /* ── SPECS / DATA TABLE ── */
+    #specs {
+      background: var(--bg);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start;
+    }
+    .spec-table { width: 100%; border-collapse: collapse; }
+    .spec-table tr { border-bottom: 1px solid #1e2d4240; transition: background .2s; }
+    .spec-table tr:hover { background: var(--cyan-dim); }
+    .spec-table td {
+      padding: 16px 0; font-size: .9rem;
+      font-family: 'Share Tech Mono', monospace;
+    }
+    .spec-table td:first-child { color: var(--text-dim); letter-spacing: .08em; }
+    .spec-table td:last-child { color: var(--cyan); text-align: right; letter-spacing: .06em; }
+
+    /* Progress bars */
+    .progress-item { margin-bottom: 28px; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .progress-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .75rem; letter-spacing: .15em; color: var(--text-dim); text-transform: uppercase;
+    }
+    .progress-val {
+      font-family: 'Orbitron', monospace;
+      font-size: .78rem; color: var(--cyan);
+    }
+    .progress-track {
+      height: 3px; background: #1e2d42;
+      position: relative; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--cyan), var(--amber));
+      box-shadow: var(--glow-c);
+      animation: fill-in 1.6s ease forwards;
+      transform-origin: left; transform: scaleX(0);
+    }
+    @keyframes fill-in { to { transform: scaleX(1); } }
+
+    /* ── TIMELINE ── */
+    #timeline { background: var(--bg2); }
+    .timeline-track { position: relative; padding-left: 32px; }
+    .timeline-track::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 1px; background: linear-gradient(to bottom, var(--cyan), var(--amber), transparent);
+    }
+    .timeline-item { position: relative; margin-bottom: 52px; }
+    .timeline-item::before {
+      content: '';
+      position: absolute; left: -37px; top: 4px;
+      width: 10px; height: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--cyan);
+      border-radius: 50%;
+      box-shadow: var(--glow-c);
+    }
+    .tl-year {
+      font-family: 'Orbitron', monospace;
+      font-size: .75rem; color: var(--amber);
+      letter-spacing: .2em; margin-bottom: 8px;
+    }
+    .tl-title {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600; font-size: 1.15rem; margin-bottom: 8px;
+    }
+    .tl-desc { font-size: .9rem; color: var(--text-dim); line-height: 1.7; font-weight: 300; }
+
+    /* ── CTA SECTION ── */
+    #cta {
+      text-align: center;
+      background: var(--bg);
+      padding: 120px 48px;
+      position: relative; overflow: hidden;
+    }
+    #cta::before {
+      content: '';
+      position: absolute; top: 50%; left: 50%;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #00ffe708 0%, transparent 70%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    #cta .section-title { font-size: clamp(2rem, 4vw, 3.2rem); }
+    #cta p { font-size: 1rem; color: var(--text-dim); max-width: 480px; margin: 0 auto 48px; line-height: 1.8; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--bg2);
+      border-top: 1px solid #1e2d42;
+      padding: 40px 48px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-logo {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900; font-size: .9rem;
+      color: var(--text-dim); letter-spacing: .2em;
+    }
+    .footer-copy {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .68rem; color: var(--text-dim);
+      letter-spacing: .1em;
+    }
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .7rem; color: var(--text-dim);
+      text-decoration: none; letter-spacing: .1em;
+      transition: color .2s;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      #hero { grid-template-columns: 1fr; padding: 100px 28px 60px; gap: 60px; }
+      .hero-content { padding-right: 0; }
+      .eye-container { order: -1; }
+      #eye-canvas { width: 280px; height: 280px; }
+      #specs { grid-template-columns: 1fr; gap: 48px; }
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      section { padding: 80px 24px; }
+      footer { flex-direction: column; gap: 20px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom cursor -->
+  <div id="cursor"></div>
+  <div id="cursor-dot"></div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">NEX<span>US</span>-7</div>
+    <ul class="nav-links">
+      <li><a href="#features">Systems</a></li>
+      <li><a href="#specs">Specs</a></li>
+      <li><a href="#timeline">Protocol</a></li>
+      <li><a href="#cta">Deploy</a></li>
+    </ul>
+    <button class="nav-cta">INITIALIZE</button>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-content">
+      <div class="hero-tag">// NEXUS-7 CYBERNETIC SYSTEMS</div>
+      <h1 class="hero-title">
+        THE NEXT<br>
+        <span class="glitch" data-text="EVOLUTION">EVOLUTION</span><br>
+        OF FORM
+      </h1>
+      <p class="hero-sub">
+        <strong>Augment. Enhance. Transcend.</strong><br>
+        Bio-neural interface technology engineered for the post-human era.
+        Neural latency under 0.4ms. 100% organic integration guarantee.
+      </p>
+      <div class="hero-actions">
+        <a href="#features" class="btn-primary">EXPLORE SYSTEMS</a>
+        <a href="#specs" class="btn-secondary">VIEW SPECS</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <span class="stat-num" data-target="99.8">0</span>
+          <span class="stat-label">% Uptime</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" data-target="0.4">0</span>
+          <span class="stat-label">ms Latency</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num" data-target="2147">0</span>
+          <span class="stat-label">Active Units</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- EYE -->
+    <div class="eye-container">
+      <svg class="hud-rings" viewBox="0 0 500 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="250" cy="250" r="240" stroke="#00ffe7" stroke-width=".5" stroke-dasharray="4 12" opacity=".4"/>
+        <circle cx="250" cy="250" r="220" stroke="#00ffe7" stroke-width=".8" stroke-dasharray="60 8" opacity=".25"/>
+        <!-- tick marks -->
+        <g stroke="#00ffe7" stroke-width="1" opacity=".5">
+          <line x1="250" y1="12" x2="250" y2="28"/>
+          <line x1="250" y1="472" x2="250" y2="488"/>
+          <line x1="12" y1="250" x2="28" y2="250"/>
+          <line x1="472" y1="250" x2="488" y2="250"/>
+          <line x1="85" y1="85" x2="96" y2="96"/>
+          <line x1="404" y1="85" x2="415" y2="96"/>
+          <line x1="85" y1="415" x2="96" y2="404"/>
+          <line x1="404" y1="415" x2="415" y2="404"/>
+        </g>
+        <!-- HUD labels -->
+        <text x="258" y="48" fill="#00ffe7" font-family="'Share Tech Mono',monospace" font-size="9" opacity=".6">000°</text>
+        <text x="258" y="470" fill="#00ffe7" font-family="'Share Tech Mono',monospace" font-size="9" opacity=".6">180°</text>
+        <text x="34" y="254" fill="#00ffe7" font-family="'Share Tech Mono',monospace" font-size="9" opacity=".6">270°</text>
+        <text x="460" y="254" fill="#00ffe7" font-family="'Share Tech Mono',monospace" font-size="9" opacity=".6">090°</text>
+      </svg>
+
+      <svg class="hud-rings-rev" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="230" cy="230" r="220" stroke="#ffaa00" stroke-width=".6" stroke-dasharray="2 18" opacity=".3"/>
+        <path d="M 230 10 A 220 220 0 0 1 450 230" stroke="#ffaa00" stroke-width="1.2" opacity=".5"/>
+        <path d="M 230 450 A 220 220 0 0 1 10 230" stroke="#ffaa00" stroke-width="1.2" opacity=".5"/>
+      </svg>
+
+      <canvas id="eye-canvas" width="420" height="420"></canvas>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <div class="reveal">
+      <span class="section-label">// AUGMENTATION SYSTEMS</span>
+      <h2 class="section-title">Core Modules</h2>
+      <div class="section-divider"></div>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <span class="feature-num">01</span>
+        <span class="feature-icon">⬡</span>
+        <h3>Neural Interface</h3>
+        <p>Direct bio-electric signal bridge between cerebral cortex and synthetic substrate. Thought-to-command latency measured in microseconds.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-num">02</span>
+        <span class="feature-icon">◈</span>
+        <h3>Ocular Array</h3>
+        <p>Tri-spectrum visual processing. Thermal, EM, and standard bands simultaneously. Embedded HUD overlay with threat-assessment AI co-processor.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-num">03</span>
+        <span class="feature-icon">⬡</span>
+        <h3>Skeletal Mesh</h3>
+        <p>Carbon-titanium weave reinforcement rated at 4,200 PSI tensile load. Nano-repair lattice auto-seals microfractures within 38 seconds.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-num">04</span>
+        <span class="feature-icon">◉</span>
+        <h3>Cortex Uplink</h3>
+        <p>Encrypted 6G mesh uplink embedded in temporal lobe. 128-bit quantum-locked communication with zero packet loss under combat conditions.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-num">05</span>
+        <span class="feature-icon">⬡</span>
+        <h3>Power Core</h3>
+        <p>Dual micro-fusion cell array. 98.2% efficiency conversion. Continuous operation for 14 years before scheduled deep-maintenance cycle.</p>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-num">06</span>
+        <span class="feature-icon">◈</span>
+        <h3>Bio-Sync Layer</h3>
+        <p>Proprietary organic-synthetic rejection-free bonding protocol. Zero immunological conflict. Accepted by the body as native tissue.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section id="specs">
+    <div class="reveal">
+      <span class="section-label">// UNIT DIAGNOSTICS</span>
+      <h2 class="section-title">Technical Specs</h2>
+      <div class="section-divider"></div>
+      <table class="spec-table">
+        <tr><td>PROCESSOR</td><td>BioCore X-9 / 3.2 THz</td></tr>
+        <tr><td>MEMORY</td><td>2.4 PB Neural Cache</td></tr>
+        <tr><td>REACTION TIME</td><td>0.04 ms</td></tr>
+        <tr><td>OPERATING TEMP</td><td>-40°C → +120°C</td></tr>
+        <tr><td>POWER OUTPUT</td><td>4,200 W Peak</td></tr>
+        <tr><td>OS KERNEL</td><td>NEXUS-OS v7.3.1</td></tr>
+        <tr><td>INTEGRATION</td><td>100% Organic-Safe</td></tr>
+        <tr><td>WARRANTY</td><td>Lifetime / Unit-Bound</td></tr>
+      </table>
+    </div>
+    <div class="reveal">
+      <span class="section-label">// PERFORMANCE METRICS</span>
+      <h2 class="section-title">Live Readings</h2>
+      <div class="section-divider"></div>
+      <div id="progress-bars">
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">NEURAL BANDWIDTH</span>
+            <span class="progress-val">94%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:94%"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">SERVO EFFICIENCY</span>
+            <span class="progress-val">87%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:87%; animation-delay:.2s"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">BIO-SYNC STABILITY</span>
+            <span class="progress-val">99%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:99%; animation-delay:.4s"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">POWER RESERVE</span>
+            <span class="progress-val">76%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:76%; animation-delay:.6s"></div></div>
+        </div>
+        <div class="progress-item">
+          <div class="progress-header">
+            <span class="progress-label">THREAT DETECTION AI</span>
+            <span class="progress-val">100%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:100%; animation-delay:.8s"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section id="timeline">
+    <div style="max-width:640px; margin: 0 auto;">
+      <div class="reveal">
+        <span class="section-label">// DEVELOPMENT PROTOCOL</span>
+        <h2 class="section-title">Integration Roadmap</h2>
+        <div class="section-divider"></div>
+      </div>
+      <div class="timeline-track">
+        <div class="timeline-item reveal">
+          <div class="tl-year">PHASE 01 — ASSESSMENT</div>
+          <div class="tl-title">Biological Compatibility Scan</div>
+          <p class="tl-desc">Full-spectrum genomic mapping and neural pathway analysis. Rejection risk scored below 0.001% before any hardware is introduced.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">PHASE 02 — SUBSTRATE PREP</div>
+          <div class="tl-title">Bio-Synthetic Bonding Layer</div>
+          <p class="tl-desc">Nano-agent seeding of target integration zones. Organic tissue conditioned to accept synthetic mesh without inflammatory response.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">PHASE 03 — CORE INSTALL</div>
+          <div class="tl-title">Primary Module Implantation</div>
+          <p class="tl-desc">Zero-downtime surgical installation via sonically-guided micro-robotics. Host remains conscious and functional throughout the process.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">PHASE 04 — CALIBRATION</div>
+          <div class="tl-title">Neural Handshake & Sync</div>
+          <p class="tl-desc">48-hour closed-loop learning period. The BioCore X-9 maps and mirrors host neural patterns until latency reaches optimal baseline.</p>
+        </div>
+        <div class="timeline-item reveal">
+          <div class="tl-year">PHASE 05 — OPERATIONAL</div>
+          <div class="tl-title">Full Deployment Clearance</div>
+          <p class="tl-desc">Unit certified and cleared for all-environment deployment. Ongoing remote diagnostics via encrypted NEXUS-OS uplink channel.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <div class="reveal">
+      <span class="section-label">// READY TO AUGMENT</span>
+      <h2 class="section-title">Begin Your<br><span style="color:var(--cyan);text-shadow:var(--glow-c)">Transformation</span></h2>
+      <p>Join 2,147 operational units worldwide. The waiting list is short. The upgrade is permanent.</p>
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;">
+        <a href="#" class="btn-primary">REQUEST ACCESS</a>
+        <a href="#" class="btn-secondary">READ THE MANUAL</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">NEXUS-7</div>
+    <span class="footer-copy">© 2157 NEXUS CYBERNETICS CORP. ALL RIGHTS RESERVED.</span>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+    </div>
+  </footer>
+
+  <script>
+    // ── Cursor tracking ──
+    const cursor = document.getElementById('cursor');
+    const dot    = document.getElementById('cursor-dot');
+    let mx = 0, my = 0;
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top  = my + 'px';
+      dot.style.left = mx + 'px';
+      dot.style.top  = my + 'px';
+    });
+
+    // ── Cyborg Eye Canvas ──
+    const canvas = document.getElementById('eye-canvas');
+    const ctx    = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const CX = W/2, CY = H/2;
+
+    let eyeX = CX, eyeY = CY;   // pupil target
+    let pupilX = CX, pupilY = CY; // smooth pupil
+    let scanAngle = 0;
+    let irisAngle = 0;
+    let blinkState = 1; // 1 = open, 0 = closed
+    let blinkTimer = 0;
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function drawEye(blink) {
+      ctx.clearRect(0, 0, W, H);
+
+      // -- Background dark circle --
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CX, CY, 190, 0, Math.PI*2);
+      ctx.fillStyle = '#050810';
+      ctx.fill();
+      ctx.strokeStyle = '#1e2d42';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // -- Outer glow ring --
+      const outerGlow = ctx.createRadialGradient(CX, CY, 170, CX, CY, 195);
+      outerGlow.addColorStop(0, 'transparent');
+      outerGlow.addColorStop(.6, '#00ffe720');
+      outerGlow.addColorStop(1, '#00ffe750');
+      ctx.save();
+      ctx.beginPath(); ctx.arc(CX, CY, 195, 0, Math.PI*2);
+      ctx.fillStyle = outerGlow; ctx.fill(); ctx.restore();
+
+      // Clip to eye circle
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CX, CY, 190, 0, Math.PI*2);
+      ctx.clip();
+
+      // -- Iris base gradient --
+      const irisGrad = ctx.createRadialGradient(CX, CY, 20, CX, CY, 130);
+      irisGrad.addColorStop(0, '#001a2e');
+      irisGrad.addColorStop(.3, '#002a40');
+      irisGrad.addColorStop(.7, '#001525');
+      irisGrad.addColorStop(1, '#000e1a');
+      ctx.beginPath(); ctx.arc(CX, CY, 130, 0, Math.PI*2);
+      ctx.fillStyle = irisGrad; ctx.fill();
+
+      // -- Iris segments (rotating) --
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.rotate(irisAngle);
+      const segs = 24;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const bright = i % 3 === 0 ? .55 : .2;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.moveTo(30, 0);
+        ctx.lineTo(120, -6);
+        ctx.lineTo(120, 6);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(0, 255, 231, ${bright})`;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // -- Iris inner ring --
+      ctx.strokeStyle = '#00ffe760';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(CX, CY, 80, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, 55, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, 120, 0, Math.PI*2); ctx.stroke();
+
+      // -- Scan line arc --
+      ctx.save();
+      ctx.translate(CX, CY);
+      ctx.rotate(scanAngle);
+      const scanGrad = ctx.createConicGradient(0, 0, 0);
+      scanGrad.addColorStop(0, '#00ffe7a0');
+      scanGrad.addColorStop(.15, '#00ffe710');
+      scanGrad.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * .3);
+      ctx.lineTo(0, 0);
+      ctx.fillStyle = scanGrad;
+      ctx.fill();
+      ctx.restore();
+
+      // -- Pupil --
+      const pdx = (pupilX - CX) * .25;
+      const pdy = (pupilY - CY) * .25;
+      const px = CX + pdx, py = CY + pdy;
+
+      // Pupil glow
+      const pupGlow = ctx.createRadialGradient(px, py, 0, px, py, 55);
+      pupGlow.addColorStop(0, '#00ffe7cc');
+      pupGlow.addColorStop(.3, '#00ffe730');
+      pupGlow.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(px, py, 55, 0, Math.PI*2);
+      ctx.fillStyle = pupGlow; ctx.fill();
+
+      // Core pupil
+      const pupCore = ctx.createRadialGradient(px, py, 0, px, py, 32);
+      pupCore.addColorStop(0, '#c8fff8');
+      pupCore.addColorStop(.3, '#00ffe7');
+      pupCore.addColorStop(.7, '#003322');
+      pupCore.addColorStop(1, '#001a12');
+      ctx.beginPath(); ctx.arc(px, py, 32, 0, Math.PI*2);
+      ctx.fillStyle = pupCore; ctx.fill();
+
+      // Pupil ring
+      ctx.strokeStyle = '#00ffe7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px, py, 34, 0, Math.PI*2); ctx.stroke();
+
+      // Specular highlight
+      ctx.beginPath(); ctx.arc(px - 9, py - 9, 7, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill();
+
+      // -- Tick marks on iris --
+      ctx.save();
+      ctx.translate(CX, CY);
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const len = i % 6 === 0 ? 10 : 5;
+        const r = 125;
+        ctx.save();
+        ctx.rotate(a);
+        ctx.strokeStyle = i % 6 === 0 ? '#00ffe790' : '#00ffe730';
+        ctx.lineWidth = i % 6 === 0 ? 1.5 : 0.8;
+        ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(r + len, 0); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // -- Blink eyelid --
+      if (blink < 1) {
+        const lidH = (1 - blink) * 190;
+        const lidGrad = ctx.createLinearGradient(0, CY - 190, 0, CY - 190 + lidH);
+        lidGrad.addColorStop(0, '#050810');
+        lidGrad.addColorStop(1, '#0b1220');
+        // Top lid
+        ctx.fillStyle = lidGrad;
+        ctx.fillRect(CX - 190, CY - 190, 380, lidH);
+        // Bottom lid
+        const botGrad = ctx.createLinearGradient(0, CY + 190 - lidH, 0, CY + 190);
+        botGrad.addColorStop(0, '#0b1220');
+        botGrad.addColorStop(1, '#050810');
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(CX - 190, CY + 190 - lidH, 380, lidH);
+      }
+
+      ctx.restore(); // end clip
+    }
+
+    // Track cursor position relative to eye
+    function updateEyeTarget() {
+      const rect = canvas.getBoundingClientRect();
+      const ex = rect.left + rect.width / 2;
+      const ey = rect.top + rect.height / 2;
+      const dx = mx - ex, dy = my - ey;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const maxMove = 50;
+      if (dist > 0) {
+        eyeX = CX + (dx / Math.max(dist, 1)) * Math.min(dist * .5, maxMove);
+        eyeY = CY + (dy / Math.max(dist, 1)) * Math.min(dist * .5, maxMove);
+      }
+    }
+
+    // Animation loop
+    let lastBlink = 0;
+    function animate(ts) {
+      updateEyeTarget();
+      pupilX = lerp(pupilX, eyeX, .07);
+      pupilY = lerp(pupilY, eyeY, .07);
+      scanAngle += .012;
+      irisAngle -= .003;
+
+      // Blink every ~4s
+      blinkTimer++;
+      let blink = 1;
+      if (blinkTimer > 240) {
+        const phase = blinkTimer - 240;
+        if (phase < 8)       blink = 1 - phase/8;
+        else if (phase < 14) blink = 0;
+        else if (phase < 22) blink = (phase - 14) / 8;
+        else { blink = 1; blinkTimer = 0; }
+      }
+
+      drawEye(blink);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+
+    // ── Scroll reveal ──
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: .12 });
+    reveals.forEach(r => observer.observe(r));
+
+    // ── Animate stat counters ──
+    function animateCounters() {
+      document.querySelectorAll('.stat-num[data-target]').forEach(el => {
+        const target = parseFloat(el.dataset.target);
+        const dec = (target + '').includes('.') ? 1 : 0;
+        let start = null;
+        const dur = 1800;
+        function step(ts) {
+          if (!start) start = ts;
+          const p = Math.min((ts - start) / dur, 1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          el.textContent = (target * ease).toFixed(dec);
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+    // Trigger when hero enters view
+    const heroObs = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) { animateCounters(); heroObs.disconnect(); }
+    }, { threshold: .3 });
+    heroObs.observe(document.getElementById('hero'));
+  </script>
+</body>
+</html>
